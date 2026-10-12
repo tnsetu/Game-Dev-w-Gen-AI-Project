@@ -4,9 +4,16 @@ using UnityEngine;
 public class PlayerController : MonoBehaviour
 {
     [Header("Movement")]
-    public float walkSpeed = 4f;
-    public float sprintSpeed = 7f;
+    public float defaultWalkSpeed = 4f;
+    public float defaultSprintSpeed = 7f;
+    public float swordWalkSpeed = 3f;
+    public float swordSprintSpeed = 5.5f;
+
     public bool canMove = true;
+
+    public float CurrentSpeed => HasSword
+        ? (IsSprinting ? swordSprintSpeed : swordWalkSpeed)
+        : (IsSprinting ? defaultSprintSpeed : defaultWalkSpeed);
 
     [Header("Noise")]
     public float walkNoiseRadius = 2f;
@@ -18,7 +25,6 @@ public class PlayerController : MonoBehaviour
     public string SwordName { get; private set; } = "";
     public bool IsSprinting { get; private set; }
     public bool IsMoving => moveInput.sqrMagnitude > 0.01f;
-
     public bool IsHidden => hidingSpotsOverlapping > 0 && !IsMoving;
 
     Rigidbody2D rb;
@@ -53,8 +59,7 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
-        float speed = IsSprinting ? sprintSpeed : walkSpeed;
-        rb.MovePosition(rb.position + moveInput * speed * Time.fixedDeltaTime);
+        rb.MovePosition(rb.position + moveInput * CurrentSpeed * Time.fixedDeltaTime);
     }
 
     public void PickUpSword(string swordName)
