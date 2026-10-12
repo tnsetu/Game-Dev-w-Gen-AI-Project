@@ -27,7 +27,8 @@ public class GridPathfinder
         this.isWalkable = isWalkable;
     }
 
-    public List<Vector2Int> FindPath(Vector2Int start, Vector2Int goal)
+    public List<Vector2Int> FindPath(Vector2Int start, Vector2Int goal,
+                                     Func<Vector2Int, int> extraCost = null)
     {
         LastNodesExpanded = 0;
         if (!isWalkable(start.x, start.y) || !isWalkable(goal.x, goal.y)) return null;
@@ -37,8 +38,8 @@ public class GridPathfinder
         var parent = new Vector2Int[width, height];
         var closed = new bool[width, height];
         for (int x = 0; x < width; x++)
-        for (int y = 0; y < height; y++)
-            gCost[x, y] = int.MaxValue;
+            for (int y = 0; y < height; y++)
+                gCost[x, y] = int.MaxValue;
 
         var open = new MinHeap();
         gCost[start.x, start.y] = 0;
@@ -64,10 +65,13 @@ public class GridPathfinder
                      !isWalkable(current.x, current.y + dir.y)))
                     continue;   
 
-                int tentativeG = gCost[current.x, current.y] + (diagonal ? DiagonalCost : StraightCost);
+                var neighbour = new Vector2Int(nx, ny);
+                int stepCost = diagonal ? DiagonalCost : StraightCost;
+                if (extraCost != null) stepCost += Mathf.Max(0, extraCost(neighbour));
+
+                int tentativeG = gCost[current.x, current.y] + stepCost;
                 if (tentativeG >= gCost[nx, ny]) continue;
 
-                var neighbour = new Vector2Int(nx, ny);
                 gCost[nx, ny] = tentativeG;
                 parent[nx, ny] = current;
                 open.Push(neighbour, tentativeG + Heuristic(neighbour, goal));
@@ -80,7 +84,6 @@ public class GridPathfinder
     {
         int dx = Mathf.Abs(a.x - b.x);
         int dy = Mathf.Abs(a.y - b.y);
-
         return StraightCost * (dx + dy) + (DiagonalCost - 2 * StraightCost) * Mathf.Min(dx, dy);
     }
 

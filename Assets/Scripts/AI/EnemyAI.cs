@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum EnemyState { Patrol, Investigate, Chase, Search, Flee, Attack }
+public enum EnemyState { Patrol, Investigate, Chase, Search, Flee, Hide, Attack }
 
 public class EnemyAI : MonoBehaviour
 {
@@ -25,6 +25,13 @@ public class EnemyAI : MonoBehaviour
 
     [Header("Timings")]
     public float repathInterval = 0.4f;
+    [Tooltip("Chase re-plans more often than the other states, so it doesn't lag behind a moving player.")]
+    public float chaseRepathInterval = 0.2f;
+
+    [Header("Chase")]
+    [Tooltip("When it can see the player this close (tiles), it stops following grid cells " +
+             "and runs straight at the player's actual position to finish the catch.")]
+    public float directChaseRange = 3f;
     public float loseSightTime = 2f;
     public float searchDuration = 8f;
     public float patrolWaitTime = 1.5f;
@@ -32,8 +39,21 @@ public class EnemyAI : MonoBehaviour
     [Header("Areas (tiles)")]
     public int patrolRadius = 10;
     public int searchRadius = 5;
-    public int fleeSampleRadius = 12;
-    public float fleeCalmDistance = 12f;
+
+    [Header("Flee home")]
+    [Tooltip("Cells closer than this to the player cost extra when planning the route home.")]
+    public float dangerRadius = 4f;
+    [Tooltip("Extra path cost at the player's own cell (one straight step costs 10).")]
+    public int dangerPenalty = 60;
+
+    [Header("Hide in the house")]
+    [Tooltip("Minimum seconds spent inside before it considers coming out.")]
+    public float minHideTime = 4f;
+    [Tooltip("It only comes out if the player is at least this far away (tiles)...")]
+    public float emergeDistance = 10f;
+    [Tooltip("...and hasn't been seen for this many seconds.")]
+    public float emergeUnseenTime = 3f;
+    public bool hideSpriteWhileInside = true;
 
     [Header("Debug")]
     public bool logStateChanges = true;
@@ -53,14 +73,21 @@ public class EnemyAI : MonoBehaviour
     float timeSinceSeenPlayer = float.MaxValue;
     float stateTimer, repathTimer, waitTimer;
     bool initialised;
+    bool directChase;   
+    SpriteRenderer spriteRenderer;
 
     Vector2Int EnemyCell => map.WorldToCell(transform.position);
     Vector2Int PlayerCell => map.WorldToCell(player.transform.position);
     float DistanceToPlayer => Vector2.Distance(transform.position, player.transform.position);
     bool PathFinished => pathIndex >= path.Count;
 
-    void OnEnable()  { NoiseSystem.OnNoise += HandleNoise; }
+    void OnEnable() { NoiseSystem.OnNoise += HandleNoise; }
     void OnDisable() { NoiseSystem.OnNoise -= HandleNoise; }
+
+    void Awake()
+    {
+        spriteRenderer = GetComponent<SpriteRenderer>();
+    }
 
     void Start()
     {
@@ -77,6 +104,7 @@ public class EnemyAI : MonoBehaviour
     {
         initialised = true;
         timeSinceSeenPlayer = float.MaxValue;
+        SetVisible(true);
         CurrentState = EnemyState.Patrol;
         EnterState(EnemyState.Patrol);
     }
@@ -96,6 +124,14 @@ public class EnemyAI : MonoBehaviour
             timeSinceSeenPlayer += Time.deltaTime;
         }
 
+        stateTimer += Time.deltaTime;
+
+        if (CurrentState == EnemyState.Hide)
+        {
+            UpdateHide();
+            return;
+        }
+
         if (DistanceToPlayer <= catchDistance) { ChangeState(EnemyState.Attack); return; }
         if (CanSeePlayerNow)
         {
@@ -103,17 +139,18 @@ public class EnemyAI : MonoBehaviour
             if (CurrentState != wanted) ChangeState(wanted);
         }
 
-        stateTimer += Time.deltaTime;
         switch (CurrentState)
         {
-            case EnemyState.Patrol:      UpdatePatrol();      break;
+            case EnemyState.Patrol: UpdatePatrol(); break;
             case EnemyState.Investigate: UpdateInvestigate(); break;
-            case EnemyState.Chase:       UpdateChase();       break;
-            case EnemyState.Search:      UpdateSearch();      break;
-            case EnemyState.Flee:        UpdateFlee();        break;
+            case EnemyState.Chase: UpdateChase(); break;
+            case EnemyState.Search: UpdateSearch(); break;
+            case EnemyState.Flee: UpdateFlee(); break;
         }
+        if (CurrentState == EnemyState.Hide) return;   
 
-        FollowPath(CurrentSpeed());
+        if (CurrentState == EnemyState.Chase && directChase) MoveStraightAtPlayer(chaseSpeed);
+        else FollowPath(CurrentSpeed());
     }
 
     void UpdatePatrol()
@@ -135,12 +172,26 @@ public class EnemyAI : MonoBehaviour
     {
         if (timeSinceSeenPlayer > loseSightTime) { ChangeState(EnemyState.Search); return; }
 
-        repathTimer -= Time.deltaTime;
-        if (repathTimer <= 0f)
+        directChase = CanSeePlayerNow && DistanceToPlayer <= directChaseRange;
+        if (directChase)
         {
-            repathTimer = repathInterval;
-            SetDestination(lastKnownPlayerCell);
+            ClearPath();
+            return;
         }
+
+        repathTimer -= Time.deltaTime;
+        if (repathTimer <= 0f || PathFinished)
+        {
+            repathTimer = chaseRepathInterval;
+            SetDestination(CanSeePlayerNow ? PlayerCell : lastKnownPlayerCell);
+        }
+    }
+
+    void MoveStraightAtPlayer(float speed)
+    {
+        Vector3 target = player.transform.position;
+        target.z = transform.position.z;
+        transform.position = Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime);
     }
 
     void UpdateSearch()
@@ -154,9 +205,9 @@ public class EnemyAI : MonoBehaviour
     {
         if (!player.HasSword) { ChangeState(EnemyState.Chase); return; }
 
-        if (DistanceToPlayer > fleeCalmDistance && timeSinceSeenPlayer > loseSightTime)
+        if (EnemyCell == map.HouseCell && PathFinished)
         {
-            ChangeState(EnemyState.Patrol);
+            ChangeState(EnemyState.Hide);
             return;
         }
 
@@ -164,31 +215,33 @@ public class EnemyAI : MonoBehaviour
         if (repathTimer <= 0f)
         {
             repathTimer = repathInterval;
-            SetDestination(FindFleeCell());
+            SetDestination(map.HouseCell, DangerCost);
         }
     }
 
-    Vector2Int FindFleeCell()
+    void UpdateHide()
     {
-        var me = EnemyCell;
-        var threat = PlayerCell;
-        float currentDist = Vector2Int.Distance(me, threat);
+        if (stateTimer < minHideTime) return;
+        if (CanSeePlayerNow) return;
+        if (timeSinceSeenPlayer < emergeUnseenTime) return;
+        if (DistanceToPlayer < emergeDistance) return;
 
-        Vector2Int best = me;
-        float bestScore = currentDist;
-        for (int i = 0; i < 25; i++)
-        {
-            var c = map.RandomWalkableCellNear(me, fleeSampleRadius);
-            float score = Vector2Int.Distance(c, threat);
-            if (score > bestScore) { bestScore = score; best = c; }
-        }
-        return best;
+        ChangeState(EnemyState.Patrol);
+    }
+
+    int DangerCost(Vector2Int cell)
+    {
+        float d = Vector2Int.Distance(cell, PlayerCell);
+        if (d >= dangerRadius) return 0;
+        return Mathf.RoundToInt((1f - d / dangerRadius) * dangerPenalty);
     }
 
     void ChangeState(EnemyState newState)
     {
         var old = CurrentState;
         if (old == newState) return;
+
+        if (old == EnemyState.Hide) SetVisible(true);   
 
         CurrentState = newState;
         if (logStateChanges) Debug.Log($"[EnemyAI] {old} -> {newState}");
@@ -200,6 +253,7 @@ public class EnemyAI : MonoBehaviour
     {
         stateTimer = 0f;
         repathTimer = 0f;   
+        directChase = false;
 
         switch (state)
         {
@@ -213,6 +267,15 @@ public class EnemyAI : MonoBehaviour
             case EnemyState.Search:
                 SetDestination(lastKnownPlayerCell);
                 break;
+            case EnemyState.Flee:
+                SetDestination(map.HouseCell, DangerCost);
+                break;
+            case EnemyState.Hide:
+                ClearPath();
+                transform.position = map.CellToWorld(map.HouseCell);
+                if (hideSpriteWhileInside) SetVisible(false);
+                Debug.Log("[EnemyAI] The enemy slams the door of its house behind it.");
+                break;
             case EnemyState.Attack:
                 ClearPath();
                 bool playerWins = player.HasSword;
@@ -223,6 +286,11 @@ public class EnemyAI : MonoBehaviour
                 OnCaughtPlayer?.Invoke(playerWins);
                 break;
         }
+    }
+
+    void SetVisible(bool visible)
+    {
+        if (spriteRenderer != null) spriteRenderer.enabled = visible;
     }
 
     bool CanSeePlayer()
@@ -256,9 +324,9 @@ public class EnemyAI : MonoBehaviour
         }
     }
 
-    void SetDestination(Vector2Int cell)
+    void SetDestination(Vector2Int cell, Func<Vector2Int, int> extraCost = null)
     {
-        path = map.Pathfinder.FindPath(EnemyCell, cell) ?? new List<Vector2Int>();
+        path = map.Pathfinder.FindPath(EnemyCell, cell, extraCost) ?? new List<Vector2Int>();
         pathIndex = 0;
     }
 
@@ -282,10 +350,10 @@ public class EnemyAI : MonoBehaviour
         switch (CurrentState)
         {
             case EnemyState.Investigate: return investigateSpeed;
-            case EnemyState.Chase:       return chaseSpeed;
-            case EnemyState.Search:      return searchSpeed;
-            case EnemyState.Flee:        return fleeSpeed;
-            default:                     return patrolSpeed;
+            case EnemyState.Chase: return chaseSpeed;
+            case EnemyState.Search: return searchSpeed;
+            case EnemyState.Flee: return fleeSpeed;
+            default: return patrolSpeed;
         }
     }
 
@@ -295,13 +363,24 @@ public class EnemyAI : MonoBehaviour
 
         Gizmos.color = StateColour(CurrentState);
         Gizmos.DrawWireSphere(transform.position, visionRange);
+        Gizmos.DrawSphere(transform.position + Vector3.up * 0.8f, 0.2f);   
 
+        Gizmos.color = Color.white;
         Vector3 prev = transform.position;
         for (int i = pathIndex; i < path.Count; i++)
         {
             Vector3 p = map.CellToWorld(path[i]);
             Gizmos.DrawLine(prev, p);
             prev = p;
+        }
+
+        if (directChase && player != null)
+            Gizmos.DrawLine(transform.position, player.transform.position);   
+
+        if (CurrentState == EnemyState.Flee && player != null)
+        {
+            Gizmos.color = new Color(1f, 0f, 0f, 0.35f);
+            Gizmos.DrawWireSphere(player.transform.position, dangerRadius);
         }
 
 #if UNITY_EDITOR
@@ -313,12 +392,13 @@ public class EnemyAI : MonoBehaviour
     {
         switch (s)
         {
-            case EnemyState.Patrol:      return Color.green;
+            case EnemyState.Patrol: return Color.green;
             case EnemyState.Investigate: return Color.yellow;
-            case EnemyState.Chase:       return Color.red;
-            case EnemyState.Search:      return new Color(1f, 0.5f, 0f);
-            case EnemyState.Flee:        return Color.cyan;
-            default:                     return Color.magenta;
+            case EnemyState.Chase: return Color.red;
+            case EnemyState.Search: return new Color(1f, 0.5f, 0f);
+            case EnemyState.Flee: return Color.cyan;
+            case EnemyState.Hide: return Color.grey;
+            default: return Color.magenta;
         }
     }
 }

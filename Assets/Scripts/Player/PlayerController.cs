@@ -15,6 +15,15 @@ public class PlayerController : MonoBehaviour
         ? (IsSprinting ? swordSprintSpeed : swordWalkSpeed)
         : (IsSprinting ? defaultSprintSpeed : defaultWalkSpeed);
 
+    [Header("Stamina")]
+    [Tooltip("Seconds of sprinting from a full bar.")]
+    public float maxSprintTime = 3f;
+    [Tooltip("Seconds the player must stand still before stamina starts recharging.")]
+    public float rechargeDelay = 2f;
+    [Tooltip("Seconds to recharge from empty to full (once recharging has started).")]
+    public float rechargeTime = 3f;
+    public bool showStaminaBar = true;
+
     [Header("Noise")]
     public float walkNoiseRadius = 2f;
     public float sprintNoiseRadius = 7f;
@@ -27,9 +36,14 @@ public class PlayerController : MonoBehaviour
     public bool IsMoving => moveInput.sqrMagnitude > 0.01f;
     public bool IsHidden => hidingSpotsOverlapping > 0 && !IsMoving;
 
+    public float Stamina { get; private set; }
+    public float Stamina01 => maxSprintTime > 0f ? Stamina / maxSprintTime : 0f;
+    public bool IsRecharging { get; private set; }
+
     Rigidbody2D rb;
     Vector2 moveInput;
     float noiseTimer;
+    float stillTimer;
     int hidingSpotsOverlapping;
 
     void Awake()
@@ -37,6 +51,7 @@ public class PlayerController : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         rb.gravityScale = 0f;
         rb.freezeRotation = true;
+        Stamina = maxSprintTime;   
     }
 
     void Update()
@@ -44,7 +59,10 @@ public class PlayerController : MonoBehaviour
         moveInput = canMove
             ? new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")).normalized
             : Vector2.zero;
-        IsSprinting = canMove && Input.GetKey(KeyCode.LeftShift) && IsMoving;
+
+        bool wantsSprint = canMove && Input.GetKey(KeyCode.LeftShift) && IsMoving;
+        IsSprinting = wantsSprint && Stamina > 0f;
+        UpdateStamina();
 
         if (IsMoving)
         {
@@ -55,6 +73,48 @@ public class PlayerController : MonoBehaviour
                 NoiseSystem.Emit(transform.position, IsSprinting ? sprintNoiseRadius : walkNoiseRadius);
             }
         }
+    }
+
+    void UpdateStamina()
+    {
+        if (IsSprinting)
+        {
+            Stamina = Mathf.Max(0f, Stamina - Time.deltaTime);
+            if (Stamina <= 0f) IsSprinting = false;   
+        }
+
+        if (IsMoving)
+        {
+            stillTimer = 0f;
+            IsRecharging = false;
+            return;
+        }
+
+        stillTimer += Time.deltaTime;
+        IsRecharging = stillTimer >= rechargeDelay && Stamina < maxSprintTime;
+        if (IsRecharging)
+        {
+            float rate = rechargeTime > 0f ? maxSprintTime / rechargeTime : float.MaxValue;
+            Stamina = Mathf.Min(maxSprintTime, Stamina + rate * Time.deltaTime);
+        }
+    }
+
+    void OnGUI()
+    {
+        if (!showStaminaBar) return;
+
+        const float x = 16f, y = 16f, w = 200f, h = 16f;
+        GUI.color = new Color(0f, 0f, 0f, 0.6f);
+        GUI.DrawTexture(new Rect(x - 2f, y - 2f, w + 4f, h + 4f), Texture2D.whiteTexture);
+
+        GUI.color = Stamina <= 0f ? Color.red
+                  : IsRecharging ? Color.cyan
+                  : Color.yellow;
+        GUI.DrawTexture(new Rect(x, y, w * Stamina01, h), Texture2D.whiteTexture);
+
+        GUI.color = Color.white;
+        GUI.Label(new Rect(x, y + h + 2f, w, 20f),
+                  IsRecharging ? "Catching your breath..." : "Stamina");
     }
 
     void FixedUpdate()

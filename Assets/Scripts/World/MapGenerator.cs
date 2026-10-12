@@ -87,7 +87,7 @@ public class MapGenerator : MonoBehaviour
 
             int floorCount = KeepLargestRegion();
             if (floorCount < width * height * minFloorRatio) continue;   
-            if (!PlacePointsOfInterest()) continue;                      
+            if (!PlacePointsOfInterest()) continue;                       
 
             AttemptsUsed = attempt + 1;
             Pathfinder = new GridPathfinder(width, height, IsWalkable);
@@ -109,27 +109,27 @@ public class MapGenerator : MonoBehaviour
     {
         Grid = new TileType[width, height];
         for (int x = 0; x < width; x++)
-        for (int y = 0; y < height; y++)
-        {
-            Grid[x, y] = IsBorder(x, y) || rng.Next(100) < initialWallPercent
-                ? TileType.Wall
-                : TileType.Floor;
-        }
+            for (int y = 0; y < height; y++)
+            {
+                Grid[x, y] = IsBorder(x, y) || rng.Next(100) < initialWallPercent
+                    ? TileType.Wall
+                    : TileType.Floor;
+            }
     }
 
     void Smooth()
     {
         var next = new TileType[width, height];
         for (int x = 0; x < width; x++)
-        for (int y = 0; y < height; y++)
-        {
-            if (IsBorder(x, y)) { next[x, y] = TileType.Wall; continue; }
+            for (int y = 0; y < height; y++)
+            {
+                if (IsBorder(x, y)) { next[x, y] = TileType.Wall; continue; }
 
-            int walls = CountWallNeighbours(x, y);
-            if (walls > 4) next[x, y] = TileType.Wall;
-            else if (walls < 4) next[x, y] = TileType.Floor;
-            else next[x, y] = Grid[x, y];
-        }
+                int walls = CountWallNeighbours(x, y);
+                if (walls > 4) next[x, y] = TileType.Wall;
+                else if (walls < 4) next[x, y] = TileType.Floor;
+                else next[x, y] = Grid[x, y];
+            }
         Grid = next;
     }
 
@@ -137,12 +137,12 @@ public class MapGenerator : MonoBehaviour
     {
         int count = 0;
         for (int dx = -1; dx <= 1; dx++)
-        for (int dy = -1; dy <= 1; dy++)
-        {
-            if (dx == 0 && dy == 0) continue;
-            int nx = cx + dx, ny = cy + dy;
-            if (!InBounds(nx, ny) || Grid[nx, ny] == TileType.Wall) count++;
-        }
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                int nx = cx + dx, ny = cy + dy;
+                if (!InBounds(nx, ny) || Grid[nx, ny] == TileType.Wall) count++;
+            }
         return count;
     }
 
@@ -152,16 +152,16 @@ public class MapGenerator : MonoBehaviour
         var largest = new List<Vector2Int>();
 
         for (int x = 0; x < width; x++)
-        for (int y = 0; y < height; y++)
-        {
-            if (Grid[x, y] != TileType.Floor || visited[x, y]) continue;
-            var region = FloodFill(new Vector2Int(x, y), visited);
-            if (region.Count > largest.Count) largest = region;
-        }
+            for (int y = 0; y < height; y++)
+            {
+                if (Grid[x, y] != TileType.Floor || visited[x, y]) continue;
+                var region = FloodFill(new Vector2Int(x, y), visited);
+                if (region.Count > largest.Count) largest = region;
+            }
 
         for (int x = 0; x < width; x++)
-        for (int y = 0; y < height; y++)
-            Grid[x, y] = TileType.Wall;
+            for (int y = 0; y < height; y++)
+                Grid[x, y] = TileType.Wall;
 
         foreach (var c in largest) Grid[c.x, c.y] = TileType.Floor;
         return largest.Count;
@@ -199,8 +199,20 @@ public class MapGenerator : MonoBehaviour
         distFromSpawn = BreadthFirstDistances(PlayerSpawn);
 
         var houseCandidates = floors.FindAll(c => distFromSpawn[c.x, c.y] >= minLairDistance);
-        if (houseCandidates.Count == 0) return false;
-        HouseCell = houseCandidates[rng.Next(houseCandidates.Count)];
+        Shuffle(houseCandidates);
+        bool housePlaced = false;
+        for (int i = 0; i < houseCandidates.Count && i < 20; i++)
+        {
+            var candidate = houseCandidates[i];
+            var playerDist = BreadthFirstDistances(PlayerSpawn, candidate);
+            if (CountUnreachable(floors, playerDist, candidate) > 0) continue;
+
+            HouseCell = candidate;
+            distFromSpawn = playerDist;   
+            housePlaced = true;
+            break;
+        }
+        if (!housePlaced) return false;
         var distFromHouse = BreadthFirstDistances(HouseCell);
 
         Shuffle(floors);
@@ -220,7 +232,7 @@ public class MapGenerator : MonoBehaviour
         if (swordCaves.Count == 0) return false;
         SwordCell = swordCaves[rng.Next(swordCaves.Count)];
 
-        if (!IsReachable(HouseCell) || !IsReachable(SwordCell)) return false;
+        if (!HouseHasReachableDoorstep() || !IsReachable(SwordCell)) return false;
         if (CaveCells.Exists(c => !IsReachable(c))) return false;
 
         foreach (var c in floors)
@@ -235,12 +247,12 @@ public class MapGenerator : MonoBehaviour
         return true;
     }
 
-    int[,] BreadthFirstDistances(Vector2Int origin)
+    int[,] BreadthFirstDistances(Vector2Int origin, Vector2Int? blocked = null)
     {
         var dist = new int[width, height];
         for (int x = 0; x < width; x++)
-        for (int y = 0; y < height; y++)
-            dist[x, y] = -1;
+            for (int y = 0; y < height; y++)
+                dist[x, y] = -1;
 
         var queue = new Queue<Vector2Int>();
         dist[origin.x, origin.y] = 0;
@@ -253,11 +265,30 @@ public class MapGenerator : MonoBehaviour
             {
                 var n = c + d;
                 if (!IsWalkable(n) || dist[n.x, n.y] != -1) continue;
+                if (blocked.HasValue && n == blocked.Value) continue;
                 dist[n.x, n.y] = dist[c.x, c.y] + 1;
                 queue.Enqueue(n);
             }
         }
         return dist;
+    }
+
+    static int CountUnreachable(List<Vector2Int> floors, int[,] dist, Vector2Int except)
+    {
+        int count = 0;
+        foreach (var c in floors)
+            if (c != except && dist[c.x, c.y] < 0) count++;
+        return count;
+    }
+
+    bool HouseHasReachableDoorstep()
+    {
+        foreach (var d in FourDirs)
+        {
+            var n = HouseCell + d;
+            if (IsWalkable(n) && IsReachable(n)) return true;
+        }
+        return false;
     }
 
     bool IsReachable(Vector2Int c) => distFromSpawn[c.x, c.y] >= 0;
@@ -268,12 +299,12 @@ public class MapGenerator : MonoBehaviour
         wallTilemap.ClearAllTiles();
 
         for (int x = 0; x < width; x++)
-        for (int y = 0; y < height; y++)
-        {
-            var pos = new Vector3Int(x, y, 0);
-            groundTilemap.SetTile(pos, floorTile);
-            if (Grid[x, y] == TileType.Wall) wallTilemap.SetTile(pos, wallTile);
-        }
+            for (int y = 0; y < height; y++)
+            {
+                var pos = new Vector3Int(x, y, 0);
+                groundTilemap.SetTile(pos, floorTile);
+                if (Grid[x, y] == TileType.Wall) wallTilemap.SetTile(pos, wallTile);
+            }
     }
 
     void SpawnObjects()
@@ -281,16 +312,29 @@ public class MapGenerator : MonoBehaviour
         if (spawnedRoot != null) Destroy(spawnedRoot.gameObject);
         spawnedRoot = new GameObject("Generated Objects").transform;
 
-        Spawn(housePrefab, HouseCell);
+        MakeSolidToPlayer(Spawn(housePrefab, HouseCell));
         foreach (var c in CaveCells) Spawn(cavePrefab, c);
         Spawn(swordPrefab, SwordCell);
         foreach (var c in HidingSpots) Spawn(hidingSpotPrefab, c);
     }
 
-    void Spawn(GameObject prefab, Vector2Int cell)
+    GameObject Spawn(GameObject prefab, Vector2Int cell)
     {
-        if (prefab == null) return;
-        Instantiate(prefab, CellToWorld(cell), Quaternion.identity, spawnedRoot);
+        if (prefab == null) return null;
+        return Instantiate(prefab, CellToWorld(cell), Quaternion.identity, spawnedRoot);
+    }
+
+    static void MakeSolidToPlayer(GameObject house)
+    {
+        if (house == null) return;
+        var col = house.GetComponent<Collider2D>();
+        if (col == null)
+        {
+            var box = house.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1f / house.transform.lossyScale.x, 1f / house.transform.lossyScale.y);
+            col = box;
+        }
+        col.isTrigger = false;
     }
 
     void PlaceActors()
@@ -347,8 +391,8 @@ public class MapGenerator : MonoBehaviour
     {
         var list = new List<Vector2Int>();
         for (int x = 0; x < width; x++)
-        for (int y = 0; y < height; y++)
-            if (Grid[x, y] == TileType.Floor) list.Add(new Vector2Int(x, y));
+            for (int y = 0; y < height; y++)
+                if (Grid[x, y] == TileType.Floor) list.Add(new Vector2Int(x, y));
         return list;
     }
 
