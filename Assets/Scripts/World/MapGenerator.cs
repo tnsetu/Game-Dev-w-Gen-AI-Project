@@ -42,6 +42,13 @@ public class MapGenerator : MonoBehaviour
     public GameObject swordPrefab;
     public GameObject hidingSpotPrefab;
 
+    [Header("Depth")]
+    [Tooltip("Z position of spawned house / caves / sword / bushes. A 3D character model sticks " +
+             "out towards the camera and writes depth, which hides sprites behind it regardless of " +
+             "Order in Layer. Placing props closer to the camera than the model's head fixes that. " +
+             "The camera is orthographic, so this doesn't change how anything looks or collides.")]
+    public float propDepth = -3f;
+
     [Header("Actors (positioned after generation)")]
     public Transform player;
     public Transform enemy;
@@ -321,7 +328,9 @@ public class MapGenerator : MonoBehaviour
     GameObject Spawn(GameObject prefab, Vector2Int cell)
     {
         if (prefab == null) return null;
-        return Instantiate(prefab, CellToWorld(cell), Quaternion.identity, spawnedRoot);
+        Vector3 pos = CellToWorld(cell);
+        pos.z = propDepth;   
+        return Instantiate(prefab, pos, Quaternion.identity, spawnedRoot);
     }
 
     static void MakeSolidToPlayer(GameObject house)
@@ -339,8 +348,62 @@ public class MapGenerator : MonoBehaviour
 
     void PlaceActors()
     {
-        if (player != null) player.position = CellToWorld(PlayerSpawn);
-        if (enemy != null) enemy.position = CellToWorld(HouseCell);
+        if (player != null) Teleport(player, CellToWorld(PlayerSpawn));
+        if (enemy != null) Teleport(enemy, CellToWorld(HouseCell));
+    }
+
+    static void Teleport(Transform actor, Vector3 worldPos)
+    {
+        worldPos.z = actor.position.z;
+        var body = actor.GetComponent<Rigidbody2D>();
+        if (body != null)
+        {
+            body.position = worldPos;
+            body.linearVelocity = Vector2.zero;
+        }
+        actor.position = worldPos;
+        Physics2D.SyncTransforms();
+    }
+
+    [Header("Stuck check")]
+    [Tooltip("Every few seconds, if the player's centre is inside a wall tile, move them to the nearest open tile.")]
+    public bool rescueStuckPlayer = true;
+    float stuckCheckTimer;
+
+    void Update()
+    {
+        if (!rescueStuckPlayer || player == null || Grid == null) return;
+
+        stuckCheckTimer -= Time.deltaTime;
+        if (stuckCheckTimer > 0f) return;
+        stuckCheckTimer = 0.5f;
+
+        var cell = WorldToCell(player.position);
+        if (IsWalkable(cell)) return;
+
+        var safe = NearestWalkableCell(cell);
+        Debug.LogWarning($"[MapGenerator] Player was inside a wall at {cell}; moved to {safe}.");
+        Teleport(player, CellToWorld(safe));
+    }
+
+    Vector2Int NearestWalkableCell(Vector2Int from)
+    {
+        var visited = new HashSet<Vector2Int> { from };
+        var queue = new Queue<Vector2Int>();
+        queue.Enqueue(from);
+
+        while (queue.Count > 0)
+        {
+            var c = queue.Dequeue();
+            if (IsWalkable(c) && c != HouseCell) return c;
+            foreach (var d in FourDirs)
+            {
+                var n = c + d;
+                if (!InBounds(n.x, n.y) || !visited.Add(n)) continue;
+                queue.Enqueue(n);
+            }
+        }
+        return PlayerSpawn;
     }
 
     public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < width && y < height;

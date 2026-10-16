@@ -41,6 +41,9 @@ public class EnemyAI : MonoBehaviour
     public int searchRadius = 5;
 
     [Header("Flee home")]
+    [Tooltip("How close (tiles) a player holding the sword must be, in sight, before the enemy " +
+             "panics and flees. Lower = you can sneak up closer. Can't exceed Vision Range.")]
+    public float fleeTriggerRange = 4f;
     [Tooltip("Cells closer than this to the player cost extra when planning the route home.")]
     public float dangerRadius = 4f;
     [Tooltip("Extra path cost at the player's own cell (one straight step costs 10).")]
@@ -91,7 +94,7 @@ public class EnemyAI : MonoBehaviour
 
     void Start()
     {
-        map.OnMapGenerated += Init;            
+        map.OnMapGenerated += Init;           
         if (map.Grid != null) Init();          
     }
 
@@ -135,8 +138,14 @@ public class EnemyAI : MonoBehaviour
         if (DistanceToPlayer <= catchDistance) { ChangeState(EnemyState.Attack); return; }
         if (CanSeePlayerNow)
         {
-            var wanted = player.HasSword ? EnemyState.Flee : EnemyState.Chase;
-            if (CurrentState != wanted) ChangeState(wanted);
+            if (!player.HasSword)
+            {
+                if (CurrentState != EnemyState.Chase) ChangeState(EnemyState.Chase);
+            }
+            else if (CurrentState == EnemyState.Flee || DistanceToPlayer <= fleeTriggerRange)
+            {
+                if (CurrentState != EnemyState.Flee) ChangeState(EnemyState.Flee);
+            }
         }
 
         switch (CurrentState)
@@ -364,6 +373,12 @@ public class EnemyAI : MonoBehaviour
         Gizmos.color = StateColour(CurrentState);
         Gizmos.DrawWireSphere(transform.position, visionRange);
         Gizmos.DrawSphere(transform.position + Vector3.up * 0.8f, 0.2f);   
+
+        if (player != null && player.HasSword)
+        {
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(transform.position, fleeTriggerRange);   
+        }
 
         Gizmos.color = Color.white;
         Vector3 prev = transform.position;
