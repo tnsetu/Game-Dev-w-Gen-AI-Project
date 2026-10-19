@@ -106,21 +106,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAI
   map: {fileID: 0}
   player: {fileID: 0}
-  patrolSpeed: 2
-  investigateSpeed: 2.6
+  patrolSpeed: 1
+  investigateSpeed: 2.8
   chaseSpeed: 3.6
   searchSpeed: 2.6
-  fleeSpeed: 3.8
+  fleeSpeed: 4.45
   visionRange: 7
   hiddenDetectionRange: 1.5
-  catchDistance: 0.6
+  catchDistance: 0.7
+  contactMargin: 0.05
   repathInterval: 0.4
-  loseSightTime: 2
-  searchDuration: 8
+  chaseRepathInterval: 0.2
+  directChaseRange: 3
+  loseSightTime: 1.5
+  searchDuration: 7.5
   patrolWaitTime: 1.5
   patrolRadius: 10
   searchRadius: 5
-  fleeSampleRadius: 12
-  fleeCalmDistance: 12
+  fleeTriggerRange: 3.5
+  dangerRadius: 2.5
+  dangerPenalty: 60
+  minHideTime: 4
+  emergeDistance: 9
+  emergeUnseenTime: 3
+  hideSpriteWhileInside: 1
   logStateChanges: 1
   drawGizmos: 1

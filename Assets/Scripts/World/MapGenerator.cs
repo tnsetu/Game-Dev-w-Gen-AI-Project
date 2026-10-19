@@ -74,15 +74,21 @@ public class MapGenerator : MonoBehaviour
         Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right
     };
 
+    public GameObject SpawnedHouse { get; private set; }
+    public GameObject SpawnedSword { get; private set; }
+
+    [HideInInspector] public int seedOffset;
+
     void Awake()
     {
+        if (FindAnyObjectByType<LevelManager>() != null) return;
         Generate();
     }
 
     [ContextMenu("Regenerate")]
     public void Generate()
     {
-        int baseSeed = useRandomSeed ? Environment.TickCount : seed;
+        int baseSeed = useRandomSeed ? Environment.TickCount : seed + seedOffset;
 
         for (int attempt = 0; attempt < maxGenerationAttempts; attempt++)
         {
@@ -94,7 +100,7 @@ public class MapGenerator : MonoBehaviour
 
             int floorCount = KeepLargestRegion();
             if (floorCount < width * height * minFloorRatio) continue;   
-            if (!PlacePointsOfInterest()) continue;                       
+            if (!PlacePointsOfInterest()) continue;                      
 
             AttemptsUsed = attempt + 1;
             Pathfinder = new GridPathfinder(width, height, IsWalkable);
@@ -222,6 +228,7 @@ public class MapGenerator : MonoBehaviour
         if (!housePlaced) return false;
         var distFromHouse = BreadthFirstDistances(HouseCell);
 
+
         Shuffle(floors);
         foreach (var c in floors)
         {
@@ -319,9 +326,10 @@ public class MapGenerator : MonoBehaviour
         if (spawnedRoot != null) Destroy(spawnedRoot.gameObject);
         spawnedRoot = new GameObject("Generated Objects").transform;
 
-        MakeSolidToPlayer(Spawn(housePrefab, HouseCell));
+        SpawnedHouse = Spawn(housePrefab, HouseCell);
+        MakeSolidToPlayer(SpawnedHouse);
         foreach (var c in CaveCells) Spawn(cavePrefab, c);
-        Spawn(swordPrefab, SwordCell);
+        SpawnedSword = Spawn(swordPrefab, SwordCell);
         foreach (var c in HidingSpots) Spawn(hidingSpotPrefab, c);
     }
 

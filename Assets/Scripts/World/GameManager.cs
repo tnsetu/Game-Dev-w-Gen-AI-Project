@@ -34,6 +34,7 @@ public class GameManager : MonoBehaviour
 
     void OnEnable()
     {
+        if (FindAnyObjectByType<LevelManager>() != null) return;
         if (enemy != null) enemy.OnCaughtPlayer += HandleGameOver;
     }
 
@@ -69,11 +70,14 @@ public class GameManager : MonoBehaviour
         if (pauseScreen != null) pauseScreen.SetActive(false);
     }
 
-    void HandleGameOver(bool playerWon)
+    void HandleGameOver(bool playerWon) => ShowEndScreen(playerWon);
+
+    public void ShowEndScreen(bool playerWon, string message = null)
     {
         IsGameOver = true;
+        IsPaused = false;
         if (pauseScreen != null) pauseScreen.SetActive(false);
-        if (resultText != null) resultText.text = playerWon ? winMessage : loseMessage;
+        if (resultText != null) resultText.text = message ?? (playerWon ? winMessage : loseMessage);
         if (restartScreen != null) restartScreen.SetActive(true);
     }
 

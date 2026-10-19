@@ -21,7 +21,10 @@ public class EnemyAI : MonoBehaviour
     public float visionRange = 7f;
     [Tooltip("A hidden, motionless player is only spotted inside this range.")]
     public float hiddenDetectionRange = 1.5f;
+    [Tooltip("Centre-to-centre fallback, used when the enemy has no Collider2D.")]
     public float catchDistance = 0.6f;
+    [Tooltip("With a Collider2D on the enemy: how close the collider edges must be (tiles). 0 = touching.")]
+    public float contactMargin = 0.05f;
 
     [Header("Timings")]
     public float repathInterval = 0.4f;
@@ -78,6 +81,7 @@ public class EnemyAI : MonoBehaviour
     bool initialised;
     bool directChase;   
     SpriteRenderer spriteRenderer;
+    Collider2D bodyCollider, playerCollider;
 
     Vector2Int EnemyCell => map.WorldToCell(transform.position);
     Vector2Int PlayerCell => map.WorldToCell(player.transform.position);
@@ -90,11 +94,24 @@ public class EnemyAI : MonoBehaviour
     void Awake()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
+        bodyCollider = GetComponent<Collider2D>();
+        if (player != null) playerCollider = player.GetComponent<Collider2D>();
+    }
+
+    bool IsTouchingPlayer()
+    {
+        if (bodyCollider != null && playerCollider != null &&
+            bodyCollider.enabled && playerCollider.enabled)
+        {
+            var d = Physics2D.Distance(bodyCollider, playerCollider);
+            if (d.isValid && d.distance <= contactMargin) return true;
+        }
+        return DistanceToPlayer <= catchDistance;
     }
 
     void Start()
     {
-        map.OnMapGenerated += Init;           
+        map.OnMapGenerated += Init;            
         if (map.Grid != null) Init();          
     }
 
@@ -135,7 +152,7 @@ public class EnemyAI : MonoBehaviour
             return;
         }
 
-        if (DistanceToPlayer <= catchDistance) { ChangeState(EnemyState.Attack); return; }
+        if (IsTouchingPlayer()) { ChangeState(EnemyState.Attack); return; }
         if (CanSeePlayerNow)
         {
             if (!player.HasSword)
@@ -268,7 +285,7 @@ public class EnemyAI : MonoBehaviour
         {
             case EnemyState.Patrol:
                 ClearPath();
-                waitTimer = patrolWaitTime;   
+                waitTimer = patrolWaitTime;  
                 break;
             case EnemyState.Investigate:
                 SetDestination(investigateCell);
@@ -283,15 +300,11 @@ public class EnemyAI : MonoBehaviour
                 ClearPath();
                 transform.position = map.CellToWorld(map.HouseCell);
                 if (hideSpriteWhileInside) SetVisible(false);
-                Debug.Log("[EnemyAI] The enemy slams the door of its house behind it.");
                 break;
             case EnemyState.Attack:
                 ClearPath();
                 bool playerWins = player.HasSword;
-                player.canMove = false;
-                Debug.Log(playerWins
-                    ? "[EnemyAI] The player struck with the legendary sword - VICTORY"
-                    : "[EnemyAI] The player was caught with only a dagger - DEFEAT");
+                if (!playerWins) player.canMove = false;  
                 OnCaughtPlayer?.Invoke(playerWins);
                 break;
         }
@@ -328,7 +341,7 @@ public class EnemyAI : MonoBehaviour
                 SetDestination(investigateCell);
                 break;
             case EnemyState.Chase:
-                lastKnownPlayerCell = cell;        
+                lastKnownPlayerCell = cell;       
                 break;
         }
     }
@@ -372,7 +385,7 @@ public class EnemyAI : MonoBehaviour
 
         Gizmos.color = StateColour(CurrentState);
         Gizmos.DrawWireSphere(transform.position, visionRange);
-        Gizmos.DrawSphere(transform.position + Vector3.up * 0.8f, 0.2f);   
+        Gizmos.DrawSphere(transform.position + Vector3.up * 0.8f, 0.2f);  
 
         if (player != null && player.HasSword)
         {

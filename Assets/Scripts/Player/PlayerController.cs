@@ -3,9 +3,11 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerController : MonoBehaviour
 {
-    [Header("Movement")]
-    public float defaultWalkSpeed = 4f;
-    public float defaultSprintSpeed = 7f;
+    [Header("Movement (with the dagger - default)")]
+    public float walkSpeed = 4f;
+    public float sprintSpeed = 7f;
+
+    [Header("Movement (carrying the sword - slower)")]
     public float swordWalkSpeed = 3f;
     public float swordSprintSpeed = 5.5f;
 
@@ -13,7 +15,7 @@ public class PlayerController : MonoBehaviour
 
     public float CurrentSpeed => HasSword
         ? (IsSprinting ? swordSprintSpeed : swordWalkSpeed)
-        : (IsSprinting ? defaultSprintSpeed : defaultWalkSpeed);
+        : (IsSprinting ? sprintSpeed : walkSpeed);
 
     [Header("Stamina")]
     [Tooltip("Seconds of sprinting from a full bar.")]
@@ -29,6 +31,8 @@ public class PlayerController : MonoBehaviour
     public float sprintNoiseRadius = 7f;
     public float pickupNoiseRadius = 8f;
     public float noiseInterval = 0.5f;
+
+    public event System.Action<string> OnSwordPickedUp;
 
     public bool HasSword { get; private set; }
     public string SwordName { get; private set; } = "";
@@ -122,12 +126,23 @@ public class PlayerController : MonoBehaviour
         rb.MovePosition(rb.position + moveInput * CurrentSpeed * Time.fixedDeltaTime);
     }
 
+    public void ResetForNewLevel()
+    {
+        HasSword = false;
+        SwordName = "";
+        canMove = true;
+        Stamina = maxSprintTime;
+        stillTimer = 0f;
+        IsRecharging = false;
+        hidingSpotsOverlapping = 0;
+    }
+
     public void PickUpSword(string swordName)
     {
         HasSword = true;
         SwordName = swordName;
         NoiseSystem.Emit(transform.position, pickupNoiseRadius);
-        Debug.Log($"You discard your silly old dagger and take the {swordName}!");
+        OnSwordPickedUp?.Invoke(swordName);   
     }
 
     void OnTriggerEnter2D(Collider2D other)
