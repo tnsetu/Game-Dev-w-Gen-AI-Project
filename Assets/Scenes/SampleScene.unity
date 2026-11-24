@@ -719,7 +719,7 @@ MonoBehaviour:
   groundTilemap: {fileID: 2133845215}
   wallTilemap: {fileID: 869791715}
   floorTile: {fileID: 11400000, guid: 8a370d7533a60e4409ea4c4c5df6519c, type: 2}
-  wallTile: {fileID: 11400000, guid: d82d3b5a7392aed4399434a70a4c5d19, type: 2}
+  wallTile: {fileID: 11400000, guid: 3d5b12d7cf6a00f4f96a7bb73f2b6ad5, type: 2}
   housePrefab: {fileID: 9123228031810565050, guid: ef6551597580ba94eae2f7e7d705a7cb, type: 3}
   cavePrefab: {fileID: 4228433560550418150, guid: b09e6d10b3305ee4bbf806c300cdc298, type: 3}
   swordPrefab: {fileID: 249794200390422880, guid: 44b08b0bf66c9f349bf9dcbc0830d1b1, type: 3}

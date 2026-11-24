@@ -28,6 +28,7 @@ public class GameManager : MonoBehaviour
     void Awake()
     {
         Time.timeScale = 1f;   
+        AudioListener.pause = false;
         if (restartScreen != null) restartScreen.SetActive(false);
         if (pauseScreen != null) pauseScreen.SetActive(false);
     }
@@ -60,6 +61,7 @@ public class GameManager : MonoBehaviour
         if (IsGameOver) return;
         IsPaused = true;
         Time.timeScale = 0f;   
+        AudioListener.pause = true;   
         if (pauseScreen != null) pauseScreen.SetActive(true);
     }
 
@@ -67,6 +69,7 @@ public class GameManager : MonoBehaviour
     {
         IsPaused = false;
         Time.timeScale = 1f;
+        AudioListener.pause = false;
         if (pauseScreen != null) pauseScreen.SetActive(false);
     }
 

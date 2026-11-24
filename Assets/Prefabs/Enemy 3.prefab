@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7080759343726426091}
   - component: {fileID: 3879468520311777866}
   - component: {fileID: 7136028032062789642}
+  - component: {fileID: -1437803327225387137}
   m_Layer: 0
   m_Name: Enemy 3
   m_TagString: Untagged
@@ -114,6 +115,7 @@ MonoBehaviour:
   visionRange: 7
   hiddenDetectionRange: 1.5
   catchDistance: 0.9
+  contactMargin: 0.05
   repathInterval: 0.4
   chaseRepathInterval: 0.2
   directChaseRange: 3
@@ -131,3 +133,63 @@ MonoBehaviour:
   hideSpriteWhileInside: 1
   logStateChanges: 1
   drawGizmos: 1
+--- !u!114 &-1437803327225387137
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9095213345914131243}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 313ac06f7661b294d816f8bbc69d11bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAudio
+  sounds:
+  - state: 0
+    clips:
+    - {fileID: 8300000, guid: 4ff94a45a13d85f41ae639d89c4f8892, type: 3}
+    loop: 0
+    repeatEvery: 6
+    volume: 0.5
+  - state: 1
+    clips:
+    - {fileID: 8300000, guid: d91b0e7717455984386e68351a81513f, type: 3}
+    loop: 0
+    repeatEvery: 0
+    volume: 0.8
+  - state: 2
+    clips:
+    - {fileID: 8300000, guid: fc46bcdd537570545a58bed27d68b2ec, type: 3}
+    loop: 1
+    repeatEvery: 0
+    volume: 1
+  - state: 3
+    clips:
+    - {fileID: 8300000, guid: 16a7cfaa3ba0c95429100eb3feffa617, type: 3}
+    loop: 0
+    repeatEvery: 4
+    volume: 0.7
+  - state: 4
+    clips:
+    - {fileID: 8300000, guid: a7d53a537e760d248a7fdc4f873075f4, type: 3}
+    loop: 0
+    repeatEvery: 0
+    volume: 1
+  - state: 5
+    clips:
+    - {fileID: 8300000, guid: 8da15a7d95260b044844b21d302cb12d, type: 3}
+    loop: 0
+    repeatEvery: 5
+    volume: 0.6
+  - state: 6
+    clips:
+    - {fileID: 8300000, guid: 98e09261f3a63460d93dda8792af907d, type: 3}
+    loop: 0
+    repeatEvery: 0
+    volume: 1
+  fullVolumeDistance: 3
+  hearingDistance: 14
+  pitchVariation: 0.08
+  muffleWhileHiding: 1
+  muffledCutoff: 900

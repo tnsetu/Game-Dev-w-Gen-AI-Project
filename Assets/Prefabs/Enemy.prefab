@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7802605483624686554}
   - component: {fileID: 2234676038841157343}
   - component: {fileID: 6102886902065729074}
+  - component: {fileID: 2503153048860764994}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -132,3 +133,63 @@ MonoBehaviour:
   hideSpriteWhileInside: 1
   logStateChanges: 1
   drawGizmos: 1
+--- !u!114 &2503153048860764994
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 350941242436555927}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 313ac06f7661b294d816f8bbc69d11bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAudio
+  sounds:
+  - state: 0
+    clips:
+    - {fileID: 8300000, guid: bdd60da33f4670045acd99d281053fc3, type: 3}
+    loop: 0
+    repeatEvery: 6
+    volume: 0.5
+  - state: 1
+    clips:
+    - {fileID: 8300000, guid: 5aa45d78b1d2cd442b8b369f8465cb96, type: 3}
+    loop: 0
+    repeatEvery: 0
+    volume: 0.8
+  - state: 2
+    clips:
+    - {fileID: 8300000, guid: 25ab2ff78ae788c45b30ae47b550e93e, type: 3}
+    loop: 1
+    repeatEvery: 0
+    volume: 1
+  - state: 3
+    clips:
+    - {fileID: 8300000, guid: 5b2935ea7dc7c7445a95ec9f5a322401, type: 3}
+    loop: 0
+    repeatEvery: 4
+    volume: 0.7
+  - state: 4
+    clips:
+    - {fileID: 8300000, guid: e4960698fc59e5041909174b75299b1c, type: 3}
+    loop: 0
+    repeatEvery: 0
+    volume: 1
+  - state: 5
+    clips:
+    - {fileID: 8300000, guid: 5a3b4557053db314e83a64d88d6090e0, type: 3}
+    loop: 0
+    repeatEvery: 5
+    volume: 0.6
+  - state: 6
+    clips:
+    - {fileID: 8300000, guid: 093a5dc60018d476791de718279859f3, type: 3}
+    loop: 0
+    repeatEvery: 0
+    volume: 1
+  fullVolumeDistance: 3
+  hearingDistance: 14
+  pitchVariation: 0.08
+  muffleWhileHiding: 1
+  muffledCutoff: 900
