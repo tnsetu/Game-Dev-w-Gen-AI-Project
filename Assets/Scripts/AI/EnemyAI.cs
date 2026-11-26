@@ -83,11 +83,15 @@ public class EnemyAI : MonoBehaviour
     [Header("Debug")]
     public bool logStateChanges = true;
     public bool drawGizmos = true;
+    [Tooltip("Gizmos are drawn this far towards the camera, so the ground and 3D models can't hide them.")]
+    public float gizmoZ = -6f;
 
 
     public EnemyState CurrentState { get; private set; } = EnemyState.Patrol;
     public IReadOnlyList<Vector2Int> CurrentPath => path;
     public bool CanSeePlayerNow { get; private set; }
+    public int PathIndex => pathIndex;
+    public bool IsDirectChasing => directChase;
 
     public event Action<EnemyState, EnemyState> OnStateChanged;
     public event Action<bool> OnCaughtPlayer;
@@ -106,7 +110,7 @@ public class EnemyAI : MonoBehaviour
     bool initialised;
     bool directChase;
     SpriteRenderer spriteRenderer;
-    Quaternion baseRotation;   
+    Quaternion baseRotation;
     float facingAngle;
     Collider2D bodyCollider, playerCollider;
 
@@ -254,7 +258,7 @@ public class EnemyAI : MonoBehaviour
         Vector2 dir = (CurrentState == EnemyState.Chase && CanSeePlayerNow)
             ? (Vector2)(player.transform.position - transform.position)
             : (Vector2)moveDelta;
-        if (dir.sqrMagnitude < 0.000001f) return;   
+        if (dir.sqrMagnitude < 0.000001f) return;
 
         float target = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f + facingOffset;
         facingAngle = Mathf.MoveTowardsAngle(facingAngle, target, turnSpeed * Time.deltaTime);
@@ -495,42 +499,39 @@ public class EnemyAI : MonoBehaviour
     {
         if (!drawGizmos || map == null || map.Grid == null) return;
 
+        Vector3 Lift(Vector3 p) => new Vector3(p.x, p.y, gizmoZ);
+        Vector3 me = Lift(transform.position);
 
         Gizmos.color = StateColour(CurrentState);
-        Gizmos.DrawWireSphere(transform.position, visionRange);
-        Gizmos.DrawSphere(transform.position + Vector3.up * 0.8f, 0.2f);
-
+        Gizmos.DrawWireSphere(me, visionRange);
+        Gizmos.DrawSphere(me + Vector3.up * 0.8f, 0.2f);
 
         if (player != null && player.HasSword)
         {
             Gizmos.color = Color.cyan;
-            Gizmos.DrawWireSphere(transform.position, fleeTriggerRange);
+            Gizmos.DrawWireSphere(me, fleeTriggerRange);
         }
 
-
         Gizmos.color = Color.white;
-        Vector3 prev = transform.position;
+        Vector3 prev = me;
         for (int i = pathIndex; i < path.Count; i++)
         {
-            Vector3 p = map.CellToWorld(path[i]);
+            Vector3 p = Lift(map.CellToWorld(path[i]));
             Gizmos.DrawLine(prev, p);
             prev = p;
         }
 
-
         if (directChase && player != null)
-            Gizmos.DrawLine(transform.position, player.transform.position);
-
+            Gizmos.DrawLine(me, Lift(player.transform.position));
 
         if (CurrentState == EnemyState.Flee && player != null)
         {
             Gizmos.color = new Color(1f, 0f, 0f, 0.35f);
-            Gizmos.DrawWireSphere(player.transform.position, dangerRadius);
+            Gizmos.DrawWireSphere(Lift(player.transform.position), dangerRadius);
         }
 
-
 #if UNITY_EDITOR
-        UnityEditor.Handles.Label(transform.position + Vector3.up * 0.8f, CurrentState.ToString());
+        UnityEditor.Handles.Label(me + Vector3.up * 0.8f, CurrentState.ToString());
 #endif
     }
 
@@ -539,7 +540,7 @@ public class EnemyAI : MonoBehaviour
     {
         switch (s)
         {
-            case EnemyState.Patrol: return Color.green;
+            case EnemyState.Patrol: return Color.orange;
             case EnemyState.Investigate: return Color.yellow;
             case EnemyState.Chase: return Color.red;
             case EnemyState.Search: return new Color(1f, 0.5f, 0f);
