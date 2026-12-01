@@ -288,8 +288,8 @@ public class EnemyAI : MonoBehaviour
     {
         if (timeSinceSeenPlayer > loseSightTime) { ChangeState(EnemyState.Search); return; }
 
-
-        directChase = CanSeePlayerNow && DistanceToPlayer <= directChaseRange;
+        directChase = CanSeePlayerNow && DistanceToPlayer <= directChaseRange &&
+                      StraightLineClear(transform.position, player.transform.position);
         if (directChase)
         {
             ClearPath();
@@ -305,6 +305,42 @@ public class EnemyAI : MonoBehaviour
         }
     }
 
+
+    [Tooltip("Half the enemy's width in tiles, used to check a straight run won't clip a wall.")]
+    public float bodyRadius = 0.35f;
+
+    bool StraightLineClear(Vector2 from, Vector2 to)
+    {
+        Vector2 dir = to - from;
+        float length = dir.magnitude;
+        if (length < 0.001f) return true;
+        dir /= length;
+        Vector2 side = new Vector2(-dir.y, dir.x) * bodyRadius;
+
+        for (float t = 0f; t <= length; t += 0.2f)
+        {
+            Vector2 p = from + dir * t;
+            if (!map.IsWalkable(map.WorldToCell(p)) ||
+                !map.IsWalkable(map.WorldToCell(p + side)) ||
+                !map.IsWalkable(map.WorldToCell(p - side)))
+                return false;
+        }
+        return true;
+    }
+
+    Vector2Int NearestWalkable(Vector2Int cell)
+    {
+        if (map.IsWalkable(cell)) return cell;
+        for (int r = 1; r <= 3; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dy = -r; dy <= r; dy++)
+                {
+                    if (Mathf.Abs(dx) != r && Mathf.Abs(dy) != r) continue;   
+                    var c = new Vector2Int(cell.x + dx, cell.y + dy);
+                    if (map.IsWalkable(c)) return c;
+                }
+        return cell;
+    }
 
     void MoveStraightAtPlayer(float speed)
     {
@@ -459,7 +495,11 @@ public class EnemyAI : MonoBehaviour
 
     void SetDestination(Vector2Int cell, Func<Vector2Int, int> extraCost = null)
     {
-        path = map.Pathfinder.FindPath(EnemyCell, cell, extraCost) ?? new List<Vector2Int>();
+        Vector2Int start = NearestWalkable(EnemyCell);
+        Vector2Int goal = NearestWalkable(cell);
+
+        path = map.Pathfinder.FindPath(start, goal, extraCost) ?? new List<Vector2Int>();
+        if (start != EnemyCell) path.Insert(0, start);   
         pathIndex = 0;
     }
 
@@ -540,7 +580,7 @@ public class EnemyAI : MonoBehaviour
     {
         switch (s)
         {
-            case EnemyState.Patrol: return Color.orange;
+            case EnemyState.Patrol: return Color.green;
             case EnemyState.Investigate: return Color.yellow;
             case EnemyState.Chase: return Color.red;
             case EnemyState.Search: return new Color(1f, 0.5f, 0f);

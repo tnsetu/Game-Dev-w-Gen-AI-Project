@@ -46,6 +46,7 @@ public class GameManager : MonoBehaviour
 
     void Update()
     {
+        if (DifficultyMenu.IsOpen) return;   
         if (Input.GetKeyDown(pauseKey) && !IsGameOver) TogglePause();
         if (Input.GetKeyDown(restartKey)) Restart();
     }
@@ -88,6 +89,12 @@ public class GameManager : MonoBehaviour
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    public void MainMenu()
+    {
+        DifficultyMenu.HasChosen = false;
+        Restart();
     }
 
     public void Quit()
