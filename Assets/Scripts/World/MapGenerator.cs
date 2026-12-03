@@ -18,7 +18,6 @@ public class MapGenerator : MonoBehaviour
     [Header("Cellular Automata")]
     [Range(30, 60)] public int initialWallPercent = 45;
     [Range(0, 10)] public int smoothingIterations = 5;
-    [Tooltip("Reject maps where less than this fraction of tiles is walkable.")]
     [Range(0.2f, 0.8f)] public float minFloorRatio = 0.4f;
 
     [Header("Points of Interest (distances are in path steps)")]
@@ -43,13 +42,9 @@ public class MapGenerator : MonoBehaviour
     public GameObject hidingSpotPrefab;
 
     [Header("Depth")]
-    [Tooltip("Z position of spawned house / caves / sword / bushes. A 3D character model sticks " +
-             "out towards the camera and writes depth, which hides sprites behind it regardless of " +
-             "Order in Layer. Placing props closer to the camera than the model's head fixes that. " +
-             "The camera is orthographic, so this doesn't change how anything looks or collides.")]
     public float propDepth = -3f;
 
-    [Header("Actors (positioned after generation)")]
+    [Header("Actors")]
     public Transform player;
     public Transform enemy;
 
@@ -374,7 +369,6 @@ public class MapGenerator : MonoBehaviour
     }
 
     [Header("Stuck check")]
-    [Tooltip("Every few seconds, if the player's centre is inside a wall tile, move them to the nearest open tile.")]
     public bool rescueStuckPlayer = true;
     float stuckCheckTimer;
 

@@ -23,23 +23,17 @@ public class EnemyAI : MonoBehaviour
 
     [Header("Perception")]
     public float visionRange = 7f;
-    [Tooltip("A hidden, motionless player is only spotted inside this range.")]
     public float hiddenDetectionRange = 1.5f;
-    [Tooltip("Centre-to-centre fallback, used when the enemy has no Collider2D.")]
     public float catchDistance = 0.6f;
-    [Tooltip("With a Collider2D on the enemy: how close the collider edges must be (tiles). 0 = touching.")]
     public float contactMargin = 0.05f;
 
 
     [Header("Timings")]
     public float repathInterval = 0.4f;
-    [Tooltip("Chase re-plans more often than the other states, so it doesn't lag behind a moving player.")]
     public float chaseRepathInterval = 0.2f;
 
 
     [Header("Chase")]
-    [Tooltip("When it can see the player this close (tiles), it stops following grid cells " +
-             "and runs straight at the player's actual position to finish the catch.")]
     public float directChaseRange = 3f;
     public float loseSightTime = 2f;
     public float searchDuration = 8f;
@@ -52,38 +46,27 @@ public class EnemyAI : MonoBehaviour
 
 
     [Header("Flee home")]
-    [Tooltip("How close (tiles) a player holding the sword must be, in sight, before the enemy " +
-             "panics and flees. Lower = you can sneak up closer. Can't exceed Vision Range.")]
     public float fleeTriggerRange = 4f;
-    [Tooltip("Cells closer than this to the player cost extra when planning the route home.")]
     public float dangerRadius = 4f;
-    [Tooltip("Extra path cost at the player's own cell (one straight step costs 10).")]
     public int dangerPenalty = 60;
 
 
     [Header("Hide in the house")]
-    [Tooltip("Minimum seconds spent inside before it considers coming out.")]
     public float minHideTime = 4f;
-    [Tooltip("It only comes out if the player is at least this far away (tiles)...")]
     public float emergeDistance = 10f;
-    [Tooltip("...and hasn't been seen for this many seconds.")]
     public float emergeUnseenTime = 3f;
     public bool hideSpriteWhileInside = true;
 
 
     [Header("Facing")]
-    [Tooltip("The object to turn. Leave empty to turn this object (the model is on the root).")]
     public Transform model;
-    [Tooltip("How quickly it turns to face where it's going (degrees / second).")]
     public float turnSpeed = 540f;
-    [Tooltip("Extra spin if the model faces the wrong way when walking (try 0, 90, 180 or -90).")]
     public float facingOffset = 0f;
 
 
     [Header("Debug")]
     public bool logStateChanges = true;
     public bool drawGizmos = true;
-    [Tooltip("Gizmos are drawn this far towards the camera, so the ground and 3D models can't hide them.")]
     public float gizmoZ = -6f;
 
 
@@ -306,7 +289,6 @@ public class EnemyAI : MonoBehaviour
     }
 
 
-    [Tooltip("Half the enemy's width in tiles, used to check a straight run won't clip a wall.")]
     public float bodyRadius = 0.35f;
 
     bool StraightLineClear(Vector2 from, Vector2 to)

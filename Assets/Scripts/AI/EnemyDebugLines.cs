@@ -8,10 +8,8 @@ public class EnemyDebugLines : MonoBehaviour
 
     [Header("Look")]
     public float lineWidth = 0.08f;
-    [Tooltip("Drawn this far towards the camera, so the ground and 3D models can't hide the lines.")]
     public float z = -6f;
     public int sortingOrder = 50;
-    [Tooltip("Optional. Leave empty to use Unity's built-in Sprites/Default material.")]
     public Material lineMaterial;
 
     const int CircleSegments = 48;

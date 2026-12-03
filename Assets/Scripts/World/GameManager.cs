@@ -1,3 +1,4 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -6,20 +7,16 @@ public class GameManager : MonoBehaviour
 {
     [Header("References")]
     public EnemyAI enemy;
-    [Tooltip("The panel holding the restart button. Keep it disabled in the scene.")]
     public GameObject restartScreen;
-    [Tooltip("Optional: a TextMeshPro text on the restart screen for the win / lose message.")]
     public TMP_Text resultText;
-    [Tooltip("The pause panel. Keep it disabled in the scene.")]
     public GameObject pauseScreen;
 
-    [Header("Messages")]
-    [TextArea] public string winMessage = "You have rid the town of the enemy.\nYou are victorious!";
-    [TextArea] public string loseMessage = "Your dagger was no match for the enemy.\nYou have been defeated!";
+    [Header("End screen fade")]
+    public float endScreenDelay = 0.75f;
+    public float endScreenFadeTime = 1.5f;
 
     [Header("Keyboard")]
     public KeyCode pauseKey = KeyCode.Escape;
-    [Tooltip("Press this to restart at any time (handy while testing).")]
     public KeyCode restartKey = KeyCode.R;
 
     public bool IsPaused { get; private set; }
@@ -81,8 +78,31 @@ public class GameManager : MonoBehaviour
         IsGameOver = true;
         IsPaused = false;
         if (pauseScreen != null) pauseScreen.SetActive(false);
-        if (resultText != null) resultText.text = message ?? (playerWon ? winMessage : loseMessage);
-        if (restartScreen != null) restartScreen.SetActive(true);
+        if (resultText != null && message != null) resultText.text = message;
+        if (restartScreen != null) StartCoroutine(FadeIn(restartScreen));
+    }
+
+    IEnumerator FadeIn(GameObject panel)
+    {
+        var group = panel.GetComponent<CanvasGroup>();
+        if (group == null) group = panel.AddComponent<CanvasGroup>();
+
+        group.alpha = 0f;
+        group.interactable = false;
+        group.blocksRaycasts = false;
+        panel.SetActive(true);
+
+        if (endScreenDelay > 0f) yield return new WaitForSecondsRealtime(endScreenDelay);
+
+        for (float t = 0f; t < endScreenFadeTime; t += Time.unscaledDeltaTime)
+        {
+            group.alpha = Mathf.SmoothStep(0f, 1f, t / endScreenFadeTime);
+            yield return null;
+        }
+
+        group.alpha = 1f;
+        group.interactable = true;
+        group.blocksRaycasts = true;
     }
 
     public void Restart()

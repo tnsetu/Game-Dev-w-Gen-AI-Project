@@ -10,19 +10,13 @@ public class DifficultyMenu : MonoBehaviour
     [Serializable]
     public class Profile
     {
-        [Tooltip("Cave count, min cave spacing, min sword distance, min sword-to-lair distance.")]
         public float cavesAndSwordDistances = 1f;
-        [Tooltip("Min lair distance and hiding spot count.")]
         public float lairAndHiding = 1f;
-        [Tooltip("Initial wall percent. Keep this near 1: much above ~50% walls, most maps are " +
-                 "too cramped to pass the generator's checks.")]
         public float walls = 1f;
-        [Tooltip("Enemy strength. Above 1 = faster, sees further, smarter; below 1 = weaker.")]
         public float enemy = 1f;
     }
 
     [Header("References")]
-    [Tooltip("The start screen panel on the Canvas (keep it active in the scene).")]
     public GameObject startScreen;
     public LevelManager levelManager;
     public MapGenerator map;

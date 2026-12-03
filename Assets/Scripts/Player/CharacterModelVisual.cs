@@ -2,23 +2,14 @@ using UnityEngine;
 
 public class CharacterModelVisual : MonoBehaviour
 {
-    [Tooltip("The 3D model child (the object with the Animator).")]
     public Transform model;
-
-    [Tooltip("Base tilt so the camera looks down at the character's head. -90 on X for a Y-up model.")]
     public Vector3 baseRotation = new Vector3(-90f, 0f, 0f);
-
-    [Tooltip("Extra spin if the model faces the wrong way when walking (try 0, 90, 180 or -90).")]
     public float facingOffset = 0f;
-
-    [Tooltip("How quickly the model turns to face its movement direction (degrees / second).")]
     public float turnSpeed = 720f;
 
-    [Header("Animator (optional)")]
+    [Header("Animator")]
     public Animator animator;
-    [Tooltip("Float parameter in the Animator Controller that blends idle / walk / run.")]
     public string speedParameter = "Speed";
-    [Tooltip("Multiplies world speed (tiles/s) before sending it to the Animator.")]
     public float animatorSpeedScale = 1f;
 
     Vector3 lastPosition;

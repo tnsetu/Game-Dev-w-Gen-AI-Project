@@ -2,15 +2,9 @@ using UnityEngine;
 
 public class RandomVariant : MonoBehaviour
 {
-    [Tooltip("Spin the chosen model by a random angle around the camera's view axis.")]
     public bool randomSpin = true;
-    [Tooltip("Spin in steps of this many degrees (90 keeps square rocks aligned; 0 = any angle).")]
     public float spinStep = 90f;
-
-    [Tooltip("Random size multiplier range. 1-1 = no change.")]
     public Vector2 scaleRange = new Vector2(0.9f, 1.1f);
-
-    [Tooltip("Pick from the position (same map = same look). Untick for a fresh pick every time.")]
     public bool stableByPosition = true;
 
     void Start()

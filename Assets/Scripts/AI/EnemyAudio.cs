@@ -9,12 +9,8 @@ public class EnemyAudio : MonoBehaviour
     public class StateSound
     {
         public EnemyState state;
-        [Tooltip("One is picked at random each time. Leave empty for silence in this state.")]
         public AudioClip[] clips;
-        [Tooltip("Loop the clip for as long as the enemy stays in this state (e.g. a chase growl).")]
         public bool loop;
-        [Tooltip("Not looping: replay a new random clip every this many seconds while in the state " +
-                 "(e.g. patrol grunts). 0 = play once on entering the state.")]
         public float repeatEvery;
         [Range(0f, 1f)] public float volume = 1f;
     }
@@ -32,16 +28,13 @@ public class EnemyAudio : MonoBehaviour
     };
 
     [Header("Hearing distance (tiles)")]
-    [Tooltip("Full volume when the player is this close.")]
     public float fullVolumeDistance = 3f;
-    [Tooltip("Silent beyond this distance.")]
     public float hearingDistance = 14f;
 
     [Header("Variation")]
     [Range(0f, 0.3f)] public float pitchVariation = 0.08f;
 
     [Header("Inside the house")]
-    [Tooltip("Muffle Hide-state sounds as if heard through the door.")]
     public bool muffleWhileHiding = true;
     public float muffledCutoff = 900f;
 

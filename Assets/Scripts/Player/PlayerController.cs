@@ -3,11 +3,9 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerController : MonoBehaviour
 {
-    [Header("Movement (with the dagger - default)")]
+    [Header("Movement")]
     public float walkSpeed = 4f;
     public float sprintSpeed = 7f;
-
-    [Header("Movement (carrying the sword - slower)")]
     public float swordWalkSpeed = 3f;
     public float swordSprintSpeed = 5.5f;
 
@@ -18,11 +16,8 @@ public class PlayerController : MonoBehaviour
         : (IsSprinting ? sprintSpeed : walkSpeed);
 
     [Header("Stamina")]
-    [Tooltip("Seconds of sprinting from a full bar.")]
     public float maxSprintTime = 3f;
-    [Tooltip("Seconds the player must stand still before stamina starts recharging.")]
     public float rechargeDelay = 2f;
-    [Tooltip("Seconds to recharge from empty to full (once recharging has started).")]
     public float rechargeTime = 3f;
     public bool showStaminaBar = true;
 

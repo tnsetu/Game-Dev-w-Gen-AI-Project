@@ -10,9 +10,7 @@ public class LevelManager : MonoBehaviour
     [Serializable]
     public class Level
     {
-        [Tooltip("This level's enemy: a separate Enemy object in the scene, tuned in its EnemyAI Inspector.")]
         public EnemyAI enemy;
-        [Tooltip("Leave blank to pick a random unused name from Enemy Names.")]
         public string enemyName;
     }
 
@@ -21,14 +19,14 @@ public class LevelManager : MonoBehaviour
     public PlayerController player;
     public GameManager gameManager;
 
-    [Header("Levels (in order)")]
+    [Header("Levels in order")]
     public List<Level> levels = new List<Level>();
 
-    [Header("Names (from the original text adventure)")]
+    [Header("Sword & EnemyNames")]
     public List<string> enemyNames = new List<string> { "Hollow", "Devil", "Demon", "Ghoul", "Homunculus" };
     public List<string> swordNames = new List<string> { "Zanpakuto", "Nichirin", "Lostvayne", "Wado", "Excalibur" };
 
-    [Header("On-screen text (optional TextMeshPro texts on the Canvas)")]
+    [Header("On-screen text")]
     public TMP_Text messageText;
     public TMP_Text levelText;
     public float messageDuration = 5f;
@@ -49,8 +47,6 @@ public class LevelManager : MonoBehaviour
     [TextArea]
     public string enemyDefeated =
         "The {0} flees no more - it is defeated!\nIts house stands open. Enter it to go deeper.";
-    [Tooltip("Shown at the start of level 2 onwards. {0} = last enemy, {1} = last sword, " +
-             "{2} = new sword, {3} = new enemy.")]
     [TextArea]
     public string swordBroke =
         "You defeated the {0} with the {1} but it broke!\nOnly a {2} can defeat the lurking {3}...";
