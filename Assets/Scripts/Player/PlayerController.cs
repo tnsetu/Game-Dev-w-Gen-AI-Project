@@ -11,6 +11,10 @@ public class PlayerController : MonoBehaviour
 
     public bool canMove = true;
 
+    [HideInInspector] public bool botControlled;
+    [HideInInspector] public Vector2 botMove;
+    [HideInInspector] public bool botSprint;
+
     public float CurrentSpeed => HasSword
         ? (IsSprinting ? swordSprintSpeed : swordWalkSpeed)
         : (IsSprinting ? sprintSpeed : walkSpeed);
@@ -34,7 +38,7 @@ public class PlayerController : MonoBehaviour
     public bool IsSprinting { get; private set; }
     public bool IsMoving => moveInput.sqrMagnitude > 0.01f;
     public bool IsHidden => hidingSpotsOverlapping > 0 && !IsMoving;
-
+    public bool IsInBush => hidingSpotsOverlapping > 0;
     public float Stamina { get; private set; }
     public float Stamina01 => maxSprintTime > 0f ? Stamina / maxSprintTime : 0f;
     public bool IsRecharging { get; private set; }
@@ -55,11 +59,13 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        moveInput = canMove
-            ? new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")).normalized
-            : Vector2.zero;
+        Vector2 raw = botControlled
+            ? botMove
+            : new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+        moveInput = canMove ? Vector2.ClampMagnitude(raw, 1f).normalized : Vector2.zero;
 
-        bool wantsSprint = canMove && Input.GetKey(KeyCode.LeftShift) && IsMoving;
+        bool sprintKey = botControlled ? botSprint : Input.GetKey(KeyCode.LeftShift);
+        bool wantsSprint = canMove && sprintKey && IsMoving;
         IsSprinting = wantsSprint && Stamina > 0f;
         UpdateStamina();
 

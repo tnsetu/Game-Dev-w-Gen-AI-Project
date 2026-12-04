@@ -562,7 +562,7 @@ public class EnemyAI : MonoBehaviour
     {
         switch (s)
         {
-            case EnemyState.Patrol: return Color.green;
+            case EnemyState.Patrol: return Color.black;
             case EnemyState.Investigate: return Color.yellow;
             case EnemyState.Chase: return Color.red;
             case EnemyState.Search: return new Color(1f, 0.5f, 0f);

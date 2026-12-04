@@ -158,7 +158,7 @@ CircleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 1.2780304, y: -0.0458212}
+  m_Offset: {x: 0, y: 0}
   m_Radius: 0.50065
 --- !u!114 &8920625318948949642
 MonoBehaviour:
@@ -177,6 +177,9 @@ MonoBehaviour:
   swordWalkSpeed: 3
   swordSprintSpeed: 5.5
   canMove: 1
+  botControlled: 0
+  botMove: {x: 0, y: 0}
+  botSprint: 0
   maxSprintTime: 3
   rechargeDelay: 1.5
   rechargeTime: 3
@@ -349,11 +352,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 400000, guid: 2f8d00bf5057f624e949aef802595da9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 1.2855427
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 400000, guid: 2f8d00bf5057f624e949aef802595da9, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.026785709
+      value: -0.0267857
       objectReference: {fileID: 0}
     - target: {fileID: 400000, guid: 2f8d00bf5057f624e949aef802595da9, type: 3}
       propertyPath: m_LocalPosition.z
